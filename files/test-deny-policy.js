@@ -98,17 +98,25 @@ assert.strictEqual(p.vetToolCall('read_multiple_files', { paths: [] }).ok, false
 assert.strictEqual(p.vetToolCall('list_directory', { path: R('.esphome') }).ok, false); ok('listing .esphome is refused');
 assert.strictEqual(p.vetToolCall('search_files', { path: R('.esphome'), pattern: 'x' }).ok, false); ok('searching inside .esphome is refused');
 
+// ---- append, copy, relative paths ---------------------------------------
+assert.ok(p.vetToolCall('append_file', { path: R('a.yaml'), content: 'x' }).ok); ok('append_file on an allowed path passes');
+assert.strictEqual(p.vetToolCall('append_file', { path: R('secrets.yaml'), content: 'x' }).ok, false); ok('append_file on secrets.yaml is refused');
+assert.ok(p.vetToolCall('copy_file', { source: R('a.yaml'), destination: R('a3.yaml') }).ok); ok('copy_file between allowed names passes');
+assert.strictEqual(p.vetToolCall('copy_file', { source: R('secrets.yaml'), destination: R('x.yaml') }).ok, false); ok('copy_file out of secrets.yaml is refused');
+assert.strictEqual(p.vetToolCall('copy_file', { source: R('a.yaml'), destination: R('secrets.yaml') }).ok, false); ok('copy_file onto secrets.yaml is refused');
+assert.strictEqual(p.checkPath('a.yaml').ok, false); ok('a relative path is refused');
+
 // ---- READ_ONLY ----------------------------------------------------------
 const ro = createPolicy({ ...base, readOnly: true });
 assert.ok(ro.vetToolCall('read_text_file', { path: R('a.yaml') }).ok); ok('READ_ONLY still reads');
-for (const t of ['write_file', 'edit_file', 'create_directory', 'move_file']) {
+for (const t of ['write_file', 'append_file', 'edit_file', 'create_directory', 'move_file', 'copy_file']) {
   assert.strictEqual(ro.vetToolCall(t, { path: R('x'), source: R('a.yaml'), destination: R('b.yaml'), content: '' }).ok, false);
   ok(`READ_ONLY refuses ${t}`);
 }
 for (const [name, spec] of Object.entries(TOOLS)) {
-  if (spec.write) assert.ok(['write_file', 'edit_file', 'create_directory', 'move_file'].includes(name));
+  if (spec.write) assert.ok(['write_file', 'append_file', 'edit_file', 'create_directory', 'move_file', 'copy_file'].includes(name));
 }
-ok('the write tools in the table are exactly the four the tests cover');
+ok('the write tools in the table are exactly the ones the tests cover');
 
 // ---- ALLOW_ONLY ---------------------------------------------------------
 const ao = createPolicy({ roots: [root], denyNames: ['secrets*'], allowOnly: [{ prefix: root, globs: ['*.yaml', '*.yml'] }] });

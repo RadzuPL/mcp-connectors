@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24   # keep in step with files/Dockerfile.gateway
 
       - name: Test the access policy logic
         run: node files/test-deny-policy.js
@@ -35,3 +35,22 @@ jobs:
         run: node files/test-deny-upstream.js
         env:
           REQUIRE_UPSTREAM: '1'
+
+  image:
+    # Builds the image without pushing it and starts the server inside it. npm only warns
+    # about an unsupported Node version, so a green build alone does not prove it starts.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -f files/Dockerfile.gateway --build-arg "MCP_FS_VERSION=$(cat files/UPSTREAM_REF)" -t files-test .
+
+      - name: The file server in the image answers initialize
+        run: |
+          REQ='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'
+          OUT=$( (echo "$REQ"; sleep 5) | docker run -i --rm --entrypoint mcp-server-filesystem files-test /tmp )
+          echo "$OUT"
+          echo "$OUT" | grep -q '"serverInfo"'
