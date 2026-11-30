@@ -31,12 +31,15 @@ const TOOLS = {
   read_media_file: { paths: [['path', 'file']] },
   read_multiple_files: { pathLists: ['paths'] },
   write_file: { write: true, paths: [['path', 'file']] },
+  append_file: { write: true, paths: [['path', 'file']] },
   edit_file: { write: true, paths: [['path', 'file']] },
   create_directory: { write: true, paths: [['path', 'dir']] },
   list_directory: { paths: [['path', 'dir']], filter: 'list' },
   list_directory_with_sizes: { paths: [['path', 'dir']], filter: 'list_sizes' },
   directory_tree: { paths: [['path', 'dir']], filter: 'tree' },
   move_file: { write: true, paths: [['source', 'auto'], ['destination', 'auto']] },
+  // Copies one regular file, never a directory.
+  copy_file: { write: true, paths: [['source', 'file'], ['destination', 'file']] },
   search_files: { paths: [['path', 'dir']], filter: 'search' },
   get_file_info: { paths: [['path', 'auto']] },
 };
@@ -153,6 +156,9 @@ function createPolicy(opts) {
   function doCheck(p, o) {
     if (typeof p !== 'string' || p === '' || p.includes('\0')) return deny('invalid path');
     if (p.startsWith('~')) return deny('paths starting with ~ are not accepted');
+    // The server resolves a relative path against an allowed directory, this code would
+    // resolve it against the working directory: two different files. Refuse.
+    if (!path.isAbsolute(p)) return deny('relative paths are not accepted, use the absolute path');
     if (o.write && readOnly) return deny('READ_ONLY is on: write tools are disabled');
 
     const lex = path.resolve(p);

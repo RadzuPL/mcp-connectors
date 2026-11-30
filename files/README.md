@@ -36,7 +36,7 @@ starts exactly as before.
 |---|---|---|
 | `DENY_NAMES` | `secrets*,.esphome` | Comma-separated name patterns (`*` and `?`, case-insensitive). A path is refused when any segment below an allowed directory matches — files, directories and the targets of symlinks. Refused paths can be neither read nor written, and they disappear from `list_directory`, `list_directory_with_sizes`, `directory_tree` and `search_files`. |
 | `ALLOW_ONLY` | `/data/ha-esphome=*.yaml\|*.yml` | Rules `absolute-prefix=glob\|glob`, separated by `;`. Below the prefix only files whose name matches can be read or written (directories stay listable), so nobody can drop a script next to your YAML. Other allowed directories are not affected. |
-| `READ_ONLY` | `1` | Every write tool (`write_file`, `edit_file`, `create_directory`, `move_file`) is refused. |
+| `READ_ONLY` | `1` | Every write tool (`write_file`, `append_file`, `edit_file`, `create_directory`, `move_file`, `copy_file`) is refused. |
 
 What it does, in order of what matters:
 
@@ -108,7 +108,7 @@ services:
       context: .
       dockerfile: files/Dockerfile.gateway
       args:
-        MCP_FS_VERSION: "2026.8.31"   # keep in sync with UPSTREAM_REF
+        MCP_FS_VERSION: "2.4.1"   # keep in sync with UPSTREAM_REF
     # or: image: ghcr.io/<your-github-user>/<your-repo>/files:latest
     environment:
       ALLOWED_DIRS: /data
@@ -168,7 +168,7 @@ jednej z tych zmiennych**; bez nich serwer startuje dokładnie jak dotąd.
 |---|---|---|
 | `DENY_NAMES` | `secrets*,.esphome` | Wzorce nazw oddzielone przecinkami (`*` i `?`, bez rozróżniania wielkości liter). Ścieżka jest odrzucana, gdy którykolwiek jej element poniżej dozwolonego katalogu pasuje: pliki, katalogi i cele dowiązań symbolicznych. Odrzuconych ścieżek nie da się ani czytać, ani zapisywać, i znikają z `list_directory`, `list_directory_with_sizes`, `directory_tree` i `search_files`. |
 | `ALLOW_ONLY` | `/data/ha-esphome=*.yaml\|*.yml` | Reguły `bezwzględny-prefiks=wzorzec\|wzorzec`, oddzielone `;`. Poniżej prefiksu można czytać i zapisywać tylko pliki o pasującej nazwie (katalogi nadal da się listować), więc nikt nie podrzuci skryptu obok twoich YAML-i. Inne dozwolone katalogi nie są dotknięte. |
-| `READ_ONLY` | `1` | Każde narzędzie zapisu (`write_file`, `edit_file`, `create_directory`, `move_file`) jest odrzucane. |
+| `READ_ONLY` | `1` | Każde narzędzie zapisu (`write_file`, `append_file`, `edit_file`, `create_directory`, `move_file`, `copy_file`) jest odrzucane. |
 
 Co robi, w kolejności ważności:
 
@@ -241,7 +241,7 @@ services:
       context: .
       dockerfile: files/Dockerfile.gateway
       args:
-        MCP_FS_VERSION: "2026.8.31"   # keep in sync with UPSTREAM_REF
+        MCP_FS_VERSION: "2.4.1"   # keep in sync with UPSTREAM_REF
     # or: image: ghcr.io/<your-github-user>/<your-repo>/files:latest
     environment:
       ALLOWED_DIRS: /data

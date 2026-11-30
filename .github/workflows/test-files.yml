@@ -54,9 +54,3 @@ jobs:
           OUT=$( (echo "$REQ"; sleep 5) | docker run -i --rm --entrypoint mcp-server-filesystem files-test /tmp )
           echo "$OUT"
           echo "$OUT" | grep -q '"serverInfo"'
-
-
-      - name: Show how the new tools are implemented
-        if: always()
-        run: |
-          docker run --rm --entrypoint sh files-test -c 'cd "$(npm root -g)/@modelcontextprotocol/server-filesystem" && cat package.json && grep -rnE -A60 "\"(append_file|copy_file)\"" dist/index.js; grep -rnE -A60 "function (append|copy)[A-Za-z]*\(" dist/'

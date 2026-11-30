@@ -111,6 +111,22 @@ const text = (r) => (r.content || []).map((c) => c.text).join('\n');
   r = await call('move_file', { source: root + '/new.yaml', destination: root + '/moved.yaml' });
   assert.ok(!r.res.isError); assert.ok(fs.existsSync(root + '/moved.yaml')); ok('an ordinary move works');
 
+  r = await call('search_files', { path: root, pattern: '**/*.yaml' });
+  assert.ok(!r.res.isError && text(r.res).includes('b.yaml') && !/secrets/i.test(text(r.res)), r.raw); ok('search_files still returns the allowed hits');
+  r = await call('read_text_file', { path: 'a.yaml' });
+  assert.strictEqual(r.res.isError, true); ok('a relative path is refused');
+
+  r = await call('append_file', { path: root + '/moved.yaml', content: '+more' });
+  assert.ok(!r.res.isError, r.raw); assert.strictEqual(fs.readFileSync(root + '/moved.yaml', 'utf8'), 'created+more'); ok('append_file works');
+  r = await call('append_file', { path: root + '/secrets.yaml', content: 'pwned' });
+  assert.strictEqual(r.res.isError, true); assert.strictEqual(fs.readFileSync(root + '/secrets.yaml', 'utf8'), 'wifi_password: hunter2'); ok('append to secrets.yaml is refused');
+  r = await call('copy_file', { source: root + '/moved.yaml', destination: root + '/copy.yaml' });
+  assert.ok(!r.res.isError, r.raw); assert.strictEqual(fs.readFileSync(root + '/copy.yaml', 'utf8'), 'created+more'); ok('copy_file works');
+  r = await call('copy_file', { source: root + '/secrets.yaml', destination: root + '/stolen.yaml' });
+  assert.strictEqual(r.res.isError, true); assert.ok(!fs.existsSync(root + '/stolen.yaml')); ok('copying secrets.yaml is refused');
+  r = await call('copy_file', { source: root + '/moved.yaml', destination: root + '/copy.sh' });
+  assert.strictEqual(r.res.isError, true); assert.ok(!fs.existsSync(root + '/copy.sh')); ok('copy_file cannot create a .sh file');
+
   p.stdin.end();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${passed} checks passed`);
