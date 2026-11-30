@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>mcp-gemini-connector</Name>
+  <Repository>ghcr.io/radzupl/mcp-connectors/gemini:latest</Repository>
+  <Registry>https://github.com/RadzuPL/mcp-connectors/pkgs/container/mcp-connectors%2Fgemini</Registry>
+  <Network>mcp_network</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/RadzuPL/mcp-connectors/issues</Support>
+  <Project>https://github.com/RadzuPL/mcp-connectors/tree/master/gemini</Project>
+  <Overview>MCP connector for Gemini image generation and editing, with a daily spending limit. Images are saved to a folder.</Overview>
+  <Category>Tools:</Category>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <TemplateURL>https://raw.githubusercontent.com/RadzuPL/mcp-connectors/master/gemini/unraid/mcp-gemini-connector.xml</TemplateURL>
+  <Config Name="GEMINI_DAILY_LIMIT_USD" Target="GEMINI_DAILY_LIMIT_USD" Default="0.50" Mode="" Description="Daily spending limit in USD (estimate). 0 blocks all generation" Type="Variable" Display="always" Required="true" Mask="false">0.50</Config>
+  <Config Name="GEMINI_ENABLE_PRO" Target="GEMINI_ENABLE_PRO" Default="false" Mode="" Description="true: allow the pro model (about 4x the price)" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="GEMINI_HOST_PATH" Target="GEMINI_HOST_PATH" Default="/mnt/user/appdata/mcp-gemini/images" Mode="" Description="Text only: the host folder shown in answers. Keep it equal to the host path of the image folder" Type="Variable" Display="always" Required="false" Mask="false">/mnt/user/appdata/mcp-gemini/images</Config>
+  <Config Name="GEMINI_API_KEY_FILE" Target="GEMINI_API_KEY_FILE" Default="/run/secrets/gemini_api_key" Mode="" Description="Path inside the container to the Gemini API key (leave as is)" Type="Variable" Display="advanced" Required="true" Mask="false">/run/secrets/gemini_api_key</Config>
+  <Config Name="MCP_BEARER_TOKEN_FILE" Target="MCP_BEARER_TOKEN_FILE" Default="/run/secrets/mcp_bearer_token" Mode="" Description="Path inside the container to the bearer token that Claude uses (leave as is)" Type="Variable" Display="advanced" Required="true" Mask="false">/run/secrets/mcp_bearer_token</Config>
+  <Config Name="Image folder" Target="/data/images" Default="/mnt/user/appdata/mcp-gemini/images" Mode="rw" Description="Host folder for generated images and reference images" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/mcp-gemini/images</Config>
+  <Config Name="State folder" Target="/data/state" Default="/mnt/user/appdata/mcp-gemini/state" Mode="rw" Description="Host folder for the daily spending counter" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/mcp-gemini/state</Config>
+  <Config Name="Bearer token file" Target="/run/secrets/mcp_bearer_token" Default="/mnt/user/appdata/mcp-gemini/bearer_token" Mode="ro" Description="Host file with the bearer token for Claude" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/mcp-gemini/bearer_token</Config>
+  <Config Name="API key file" Target="/run/secrets/gemini_api_key" Default="/mnt/user/appdata/mcp-gemini/gemini_api_key" Mode="ro" Description="Host file with the Gemini API key" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/mcp-gemini/gemini_api_key</Config>
+</Container>
