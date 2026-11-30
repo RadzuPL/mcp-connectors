@@ -25,4 +25,4 @@ jobs:
       - name: Show the policy gate code (temporary)
         if: always()
         run: |
-          docker run --rm --entrypoint sh unifi-test -c 'cd /usr/local/lib/python3.13/site-packages; cat unifi_core/policy_gate.py; echo ===== CANNOT; grep -rn "Cannot run" --include=*.py unifi_core unifi_mcp_shared unifi_network_mcp; echo ===== USES; grep -rnE "PolicyGate|policy_gate|\.check\(|denied" --include=*.py unifi_mcp_shared unifi_network_mcp | grep -v "/tools/" '
+          docker run --rm --entrypoint sh unifi-test -c 'cd /usr/local/lib/python3.13/site-packages; echo ===== PT; sed -n 100,420p unifi_mcp_shared/permissioned_tool.py; echo ===== RC; cat unifi_network_mcp/reconnect.py; echo ===== MAIN; sed -n 40,75p unifi_network_mcp/main.py; grep -n -B3 -A10 "reconnect" unifi_network_mcp/main.py'
