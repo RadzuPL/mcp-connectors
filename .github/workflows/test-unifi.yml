@@ -1,0 +1,26 @@
+name: test-unifi-image
+# Builds the image without pushing it and starts the server inside it. Runs on pull
+# requests; the image is published by build-unifi.yml on master.
+on:
+  pull_request:
+    paths:
+      - 'unifi/**'
+      - '.github/workflows/test-unifi.yml'
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -f unifi/Dockerfile.gateway --build-arg "UNIFI_MCP_VERSION=$(cat unifi/UPSTREAM_REF)" -t unifi-test .
+
+      - name: Mutating tools are refused by the policy gates
+        run: timeout 600 python3 unifi/test-smoke.py unifi-test gates
+
+      - name: Mutating tools are refused in read-only mode
+        run: timeout 600 python3 unifi/test-smoke.py unifi-test read-only
