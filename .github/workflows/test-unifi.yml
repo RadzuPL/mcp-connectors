@@ -19,10 +19,8 @@ jobs:
       - name: Build the image
         run: docker build -f unifi/Dockerfile.gateway --build-arg "UNIFI_MCP_VERSION=$(cat unifi/UPSTREAM_REF)" -t unifi-test .
 
-      - name: Smoke test the server in the image
-        run: timeout 600 python3 unifi/test-smoke.py unifi-test
+      - name: Mutating tools are refused by the policy gates
+        run: timeout 600 python3 unifi/test-smoke.py unifi-test gates
 
-      - name: Show the policy gate code (temporary)
-        if: always()
-        run: |
-          docker run --rm --entrypoint sh unifi-test -c 'cd /usr/local/lib/python3.13/site-packages; echo ===== PT; sed -n 100,420p unifi_mcp_shared/permissioned_tool.py; echo ===== RC; cat unifi_network_mcp/reconnect.py; echo ===== MAIN; sed -n 40,75p unifi_network_mcp/main.py; grep -n -B3 -A10 "reconnect" unifi_network_mcp/main.py'
+      - name: Mutating tools are refused in read-only mode
+        run: timeout 600 python3 unifi/test-smoke.py unifi-test read-only

@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Starts the built image's MCP server (no controller needed) with the read-only policy
-gates and talks to it over stdio. Usage: python3 unifi/test-smoke.py <image>"""
+"""Starts the built image's MCP server, talks to it over stdio and checks that mutating
+tools are refused. Usage: python3 unifi/test-smoke.py <image> gates|read-only
+
+No controller is needed: with an empty UNIFI_NETWORK_HOST the server is in setup mode and
+runs a tool without waiting for a connection, so the call reaches the policy check."""
 import json, queue, subprocess, sys, threading, time
 
 image = sys.argv[1]
-env = {
-    "UNIFI_NETWORK_HOST": "127.0.0.1", "UNIFI_NETWORK_USERNAME": "smoke",
-    "UNIFI_NETWORK_PASSWORD": "smoke", "UNIFI_NETWORK_VERIFY_SSL": "false",
-    "UNIFI_POLICY_NETWORK_CREATE": "false", "UNIFI_POLICY_NETWORK_UPDATE": "false",
-    "UNIFI_POLICY_NETWORK_DELETE": "false",
-}
+mode = sys.argv[2]
+env = {"UNIFI_NETWORK_HOST": ""}
+if mode == "gates":  # what the connector's README tells you to set
+    env.update({f"UNIFI_POLICY_NETWORK_{a}": "false" for a in ("CREATE", "UPDATE", "DELETE")})
+    expected = "disabled by policy"
+else:
+    env["UNIFI_NETWORK_READ_ONLY"] = "true"
+    expected = "read-only mode"
 cmd = ["docker", "run", "-i", "--rm", "--entrypoint", "unifi-network-mcp"]
 for k, v in env.items():
     cmd += ["-e", f"{k}={v}"]
@@ -43,11 +48,10 @@ try:
     r = request(1, "initialize", {"protocolVersion": "2025-03-26", "capabilities": {},
                                   "clientInfo": {"name": "smoke", "version": "0"}})
     assert "result" in r, r
-    print("PASS initialize", r["result"].get("serverInfo"))
+    print("PASS initialize", r["result"]["serverInfo"].get("version"))
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
     tools = request(2, "tools/list", {})["result"]["tools"]
     names = [t["name"] for t in tools]
-    print("TOOLS", names)
     for n in ("unifi_tool_index", "unifi_execute", "unifi_load_tools"):
         assert n in names, f"missing meta-tool {n}"
     print("PASS meta-tools present")
@@ -55,7 +59,7 @@ try:
     text = json.dumps(idx)
     import re
     found = sorted(set(re.findall(r"unifi_(?:create|update|delete)_[a-z0-9_]+", text)))
-    print("MUTATING", len(found), found[:60])
+    print("MUTATING TOOLS IN INDEX", len(found))
     # Well-formed arguments, so the call gets past validation and reaches the gate.
     calls = {
         "unifi_create_network": {"network_data": {"name": "smoke", "purpose": "corporate"}},
@@ -68,5 +72,7 @@ try:
         res = request(i, "tools/call", {"name": "unifi_execute",
                       "arguments": {"tool": tool, "arguments": {**args, "confirm": True}}})
         print("MUTATE", tool, json.dumps(res)[:700])
+        assert expected in json.dumps(res), f"{tool} was not refused ({expected})"
+    print(f"PASS {len(calls)} mutating tools refused: {expected}")
 finally:
     p.kill()
