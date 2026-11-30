@@ -1,6 +1,6 @@
-FROM node:20-slim
+FROM node:24-slim
 ARG MCP_FS_VERSION
-# supergateway 4.1.0 needs Node >= 20, which this base image has.
+# server-filesystem 2.x needs Node >= 24 (supergateway 4.1.0 needs >= 20).
 ARG SUPERGATEWAY_VERSION=4.1.0
 
 # The last command fails the build if supergateway cannot start.
