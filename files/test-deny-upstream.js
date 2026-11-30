@@ -66,8 +66,11 @@ const text = (r) => (r.content || []).map((c) => c.text).join('\n');
   send({ jsonrpc: '2.0', method: 'notifications/initialized' });
 
   send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  const names = (await reply(2)).result.tools.map((t) => t.name);
+  const tools = (await reply(2)).result.tools;
+  const names = tools.map((t) => t.name);
   const unknown = names.filter((n) => !Object.prototype.hasOwnProperty.call(TOOLS, n));
+  // The definition shows which arguments are paths and whether directories are handled.
+  for (const t of tools.filter((t) => unknown.includes(t.name))) console.log('UNKNOWN TOOL', JSON.stringify({ name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations }));
   assert.deepStrictEqual(unknown, [], `upstream has tools the policy does not know (they would be refused): ${unknown.join(', ')}. Add them to TOOLS in files/deny-policy.js, with the right path arguments.`);
   ok(`every upstream tool is in the policy table (${names.length} tools)`);
   for (const n of ['read_text_file', 'write_file', 'list_directory', 'directory_tree', 'search_files', 'move_file']) assert.ok(names.includes(n), `expected upstream tool ${n}`);
