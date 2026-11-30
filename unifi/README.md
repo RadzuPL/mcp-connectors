@@ -51,6 +51,10 @@ The server also redacts known secret fields (Wi-Fi passphrases, VPN keys, SNMP
 community strings, ...) in responses by default; leave `UNIFI_REDACT_SENSITIVE_FIELDS`
 at its default.
 
+Also set `UNIFI_NETWORK_READ_ONLY=true`. Every action other than a read is then refused,
+whatever the policy gates say, so a more specific `UNIFI_POLICY_NETWORK_<CATEGORY>_<ACTION>=true`
+cannot open a hole. It is enforced by the server's own code, like the gates.
+
 ## Tool discovery
 
 The server defaults to `lazy` registration: a client first sees a handful of meta-tools
@@ -86,7 +90,7 @@ services:
       context: .
       dockerfile: unifi/Dockerfile.gateway
       args:
-        UNIFI_MCP_VERSION: "0.36.2"   # keep in sync with UPSTREAM_REF
+        UNIFI_MCP_VERSION: "0.53.1"   # keep in sync with UPSTREAM_REF
     # or: image: ghcr.io/<your-github-user>/<your-repo>/unifi:latest
     environment:
       MCP_BEARER_TOKEN_FILE: /run/secrets/mcp_bearer_token
@@ -176,6 +180,11 @@ wykonać — wypróbuj te, na których ci zależy.
 Serwer domyślnie zaciemnia też znane pola z sekretami (hasła Wi-Fi, klucze VPN, community
 SNMP, ...) w odpowiedziach; zostaw `UNIFI_REDACT_SENSITIVE_FIELDS` na wartości domyślnej.
 
+Ustaw też `UNIFI_NETWORK_READ_ONLY=true`. Wtedy każda akcja inna niż odczyt jest odrzucana
+bez względu na bramki polityki, więc dokładniejsza zmienna
+`UNIFI_POLICY_NETWORK_<KATEGORIA>_<AKCJA>=true` nie otworzy dziury. Pilnuje tego kod samego
+serwera, tak jak bramek.
+
 ### Wykrywanie narzędzi
 
 Serwer domyślnie działa w trybie `lazy`: klient widzi najpierw kilka meta-narzędzi (np.
@@ -211,7 +220,7 @@ services:
       context: .
       dockerfile: unifi/Dockerfile.gateway
       args:
-        UNIFI_MCP_VERSION: "0.36.2"   # keep in sync with UPSTREAM_REF
+        UNIFI_MCP_VERSION: "0.53.1"   # keep in sync with UPSTREAM_REF
     # or: image: ghcr.io/<your-github-user>/<your-repo>/unifi:latest
     environment:
       MCP_BEARER_TOKEN_FILE: /run/secrets/mcp_bearer_token
