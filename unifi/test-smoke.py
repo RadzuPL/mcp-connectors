@@ -52,6 +52,7 @@ try:
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
     tools = request(2, "tools/list", {})["result"]["tools"]
     names = [t["name"] for t in tools]
+    print("PASS tools/list", names)
     for n in ("unifi_tool_index", "unifi_execute", "unifi_load_tools"):
         assert n in names, f"missing meta-tool {n}"
     print("PASS meta-tools present")
