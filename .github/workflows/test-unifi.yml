@@ -21,3 +21,8 @@ jobs:
 
       - name: Smoke test the server in the image
         run: timeout 600 python3 unifi/test-smoke.py unifi-test
+
+      - name: Show the policy gate code (temporary)
+        if: always()
+        run: |
+          docker run --rm --entrypoint sh unifi-test -c 'cd /usr/local/lib/python3.13/site-packages; cat unifi_core/policy_gate.py; echo ===== CANNOT; grep -rn "Cannot run" --include=*.py unifi_core unifi_mcp_shared unifi_network_mcp; echo ===== USES; grep -rnE "PolicyGate|policy_gate|\.check\(|denied" --include=*.py unifi_mcp_shared unifi_network_mcp | grep -v "/tools/" '
