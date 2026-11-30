@@ -56,10 +56,17 @@ try:
     import re
     found = sorted(set(re.findall(r"unifi_(?:create|update|delete)_[a-z0-9_]+", text)))
     print("MUTATING", len(found), found[:60])
-    for i, tool in enumerate([t for t in ("unifi_create_network", "unifi_update_network",
-                              "unifi_delete_ips_suppression", "unifi_create_firewall_policy") if t in found], 10):
+    # Well-formed arguments, so the call gets past validation and reaches the gate.
+    calls = {
+        "unifi_create_network": {"network_data": {"name": "smoke", "purpose": "corporate"}},
+        "unifi_update_network": {"network_id": "x", "update_data": {"name": "smoke"}},
+        "unifi_delete_ips_suppression": {"signature_id": 1},
+        "unifi_create_firewall_policy": {"policy_data": {"name": "smoke"}},
+    }
+    for i, (tool, args) in enumerate(calls.items(), 10):
+        assert tool in found, f"tool gone upstream: {tool}"
         res = request(i, "tools/call", {"name": "unifi_execute",
-                      "arguments": {"tool": tool, "arguments": {"confirm": True}}})
-        print("MUTATE", tool, json.dumps(res)[:600])
+                      "arguments": {"tool": tool, "arguments": {**args, "confirm": True}}})
+        print("MUTATE", tool, json.dumps(res)[:700])
 finally:
     p.kill()
