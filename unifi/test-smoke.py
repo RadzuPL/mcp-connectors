@@ -2,23 +2,35 @@
 """Starts the built image's MCP server, talks to it over stdio and checks that mutating
 tools are refused. Usage: python3 unifi/test-smoke.py <image> gates|read-only
 
-No controller is needed: with an empty UNIFI_NETWORK_HOST the server is in setup mode and
-runs a tool without waiting for a connection, so the call reaches the policy check."""
+No controller is needed. The server waits for a controller connection BEFORE it checks the
+policy, so the launcher below only fakes "connected"; everything else is the shipped code.
+A call that got past the policy would fail on the missing controller and the test with it."""
 import json, queue, subprocess, sys, threading, time
 
 image = sys.argv[1]
 mode = sys.argv[2]
-env = {"UNIFI_NETWORK_HOST": ""}
+LAUNCHER = """
+from unifi_network_mcp import runtime
+async def connected(*args, **kwargs):
+    return True
+runtime.connection_manager.ensure_connected = connected
+from unifi_network_mcp.main import main
+main()
+"""
+env = {
+    "UNIFI_NETWORK_HOST": "127.0.0.1", "UNIFI_NETWORK_USERNAME": "smoke",
+    "UNIFI_NETWORK_PASSWORD": "smoke", "UNIFI_NETWORK_VERIFY_SSL": "false",
+}
 if mode == "gates":  # what the connector's README tells you to set
     env.update({f"UNIFI_POLICY_NETWORK_{a}": "false" for a in ("CREATE", "UPDATE", "DELETE")})
     expected = "disabled by policy"
 else:
     env["UNIFI_NETWORK_READ_ONLY"] = "true"
     expected = "read-only mode"
-cmd = ["docker", "run", "-i", "--rm", "--entrypoint", "unifi-network-mcp"]
+cmd = ["docker", "run", "-i", "--rm", "--entrypoint", "python"]
 for k, v in env.items():
     cmd += ["-e", f"{k}={v}"]
-p = subprocess.Popen(cmd + [image], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+p = subprocess.Popen(cmd + [image, "-c", LAUNCHER], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 replies = queue.Queue()
 threading.Thread(target=lambda: [replies.put(l) for l in p.stdout], daemon=True).start()
 
