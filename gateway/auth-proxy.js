@@ -16,6 +16,12 @@
 //                           segment (/<token>/mcp), for clients that cannot send
 //                           an Authorization header. Off by default, because
 //                           URLs end up in logs.
+//   MCP_PATH_PREFIX         e.g. "/gpu": also accept requests under this prefix
+//                           (/gpu/mcp) and strip it before forwarding, so several
+//                           connectors can share one hostname with a path rule per
+//                           connector in the tunnel (cloudflared does not rewrite
+//                           paths). Unprefixed paths (/mcp) keep working, so a
+//                           connector can move to the shared host without downtime.
 //   GATEWAY_SHARED_SESSION  "true" funnels every client into ONE upstream session
 //                           (see shared-session.js). Only meaningful when supergateway
 //                           runs --stateful; entrypoint.sh switches it off otherwise.
@@ -31,6 +37,29 @@ const UPSTREAM_PORT = parseInt(process.env.UPSTREAM_PORT || '8001', 10);
 const ALLOW_PATH_TOKEN = String(process.env.MCP_ALLOW_PATH_TOKEN || '').toLowerCase() === 'true';
 const SHARED_SESSION = ['true', '1', 'yes'].includes(String(process.env.GATEWAY_SHARED_SESSION || '').toLowerCase());
 const MIN_TOKEN_LENGTH = 24;
+const PATH_PREFIX = loadPrefix();
+
+function loadPrefix() {
+  const raw = String(process.env.MCP_PATH_PREFIX || '').trim().replace(/\/+$/, '');
+  if (!raw) return '';
+  const p = raw.startsWith('/') ? raw : '/' + raw;
+  if (!/^(\/[A-Za-z0-9._-]+)+$/.test(p)) {
+    console.error(`auth-proxy: MCP_PATH_PREFIX must look like /name (letters, digits, . _ -), got "${raw}". Refusing to start.`);
+    process.exit(2);
+  }
+  return p;
+}
+
+// /gpu/mcp?x -> /mcp?x, /gpu -> /, anything else unchanged.
+function stripPrefix(url) {
+  if (!PATH_PREFIX) return url;
+  const q = url.indexOf('?');
+  const pathname = q === -1 ? url : url.slice(0, q);
+  const rest = q === -1 ? '' : url.slice(q);
+  if (pathname === PATH_PREFIX) return '/' + rest;
+  if (pathname.startsWith(PATH_PREFIX + '/')) return pathname.slice(PATH_PREFIX.length) + rest;
+  return url;
+}
 
 function loadToken() {
   const file = process.env.MCP_BEARER_TOKEN_FILE;
@@ -110,11 +139,12 @@ const shared = SHARED_SESSION
   : null;
 
 const server = http.createServer((req, res) => {
+  const url = stripPrefix(req.url);
   let upstreamPath = null;
   if (headerTokenOk(req)) {
-    upstreamPath = req.url;
+    upstreamPath = url;
   } else {
-    upstreamPath = pathTokenUpstream(req.url);
+    upstreamPath = pathTokenUpstream(url);
   }
   if (upstreamPath === null) {
     req.resume(); // drop the body, do not let it reach the upstream
@@ -167,6 +197,7 @@ server.listen(LISTEN_PORT, '0.0.0.0', () => {
   console.error(
     `auth-proxy: listening on :${LISTEN_PORT}, upstream 127.0.0.1:${UPSTREAM_PORT}, ` +
       `path-token mode ${ALLOW_PATH_TOKEN ? 'ON' : 'off'}, ` +
+      `path prefix ${PATH_PREFIX || 'none'}, ` +
       `shared-session mode ${SHARED_SESSION ? 'ON' : 'off'}`
   );
 });
