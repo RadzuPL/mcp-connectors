@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>mcp-gpu-connector</Name>
+  <Repository>ghcr.io/radzupl/mcp-connectors/gpu:latest</Repository>
+  <Registry>https://github.com/RadzuPL/mcp-connectors/pkgs/container/mcp-connectors%2Fgpu</Registry>
+  <Network>mcp_network</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/RadzuPL/mcp-connectors/issues</Support>
+  <Project>https://github.com/RadzuPL/mcp-connectors/tree/master/gpu</Project>
+  <ReadMe>https://github.com/RadzuPL/mcp-connectors/blob/master/gpu/README.md</ReadMe>
+  <Overview>Read-only MCP connector for NVIDIA GPU state. Reads GET /json of an Nvidia Status exporter (edddeduck/nvidia-status) and answers with compact text: temps, utilisation, VRAM, power, throttling, containers per GPU. Needs no GPU itself. Port 8000, path /mcp, behind a bearer-token gateway.</Overview>
+  <Category/>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/RadzuPL/mcp-connectors/master/gpu/unraid/mcp-gpu-connector.xml</TemplateURL>
+  <Icon/>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>A running Nvidia Status container with ENABLE_JSON=1, reachable over HTTP from this container.</Requires>
+  <Config Name="NVIDIA_STATUS_URL" Target="NVIDIA_STATUS_URL" Default="http://192.168.1.100:9835" Mode="" Description="Address of Nvidia Status as seen from this container. Different Docker networks: Unraid IP and the published port (http://192.168.1.100:9835). Same network: http://nvidia-status:9835." Type="Variable" Display="always" Required="true" Mask="false">http://192.168.1.100:9835</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Warsaw" Mode="" Description="Time zone for the snapshot time shown in answers." Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Warsaw</Config>
+  <Config Name="MCP_BEARER_TOKEN_FILE" Target="MCP_BEARER_TOKEN_FILE" Default="/run/secrets/mcp_bearer_token" Mode="" Description="Path inside the container to the file with the gateway bearer token. Leave as is and set the host path below." Type="Variable" Display="advanced" Required="true" Mask="false">/run/secrets/mcp_bearer_token</Config>
+  <Config Name="Gateway bearer token file" Target="/run/secrets/mcp_bearer_token" Default="/mnt/user/appdata/mcp-gpu/bearer_token" Mode="ro" Description="Host file with the gateway bearer token (just the token text)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/mcp-gpu/bearer_token</Config>
+</Container>

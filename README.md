@@ -70,9 +70,9 @@ credentials the gateway itself needs to reach the wrapped server.
 
 ## Connectors in this repo
 
-Eight connectors are included. Four wrap a different real MCP server; `docker-lite`,
-`nametag`, `trilium` and `gemini` are this repo's own small servers. Full parameter tables and
-docker-compose examples live in each connector's own README. All eight share the
+Nine connectors are included. Four wrap a different real MCP server; `docker-lite`,
+`nametag`, `trilium`, `gemini` and `gpu` are this repo's own small servers. Full parameter tables and
+docker-compose examples live in each connector's own README. All nine share the
 authenticating front end in [`gateway/`](gateway/README.md).
 
 | Connector | Folder | Wraps | Read-only enforced by |
@@ -85,6 +85,7 @@ authenticating front end in [`gateway/`](gateway/README.md).
 | trilium | [`trilium/`](trilium/README.md) | its own small Node server over the [TriliumNext](https://github.com/TriliumNext/Trilium) ETAPI (note tree, search, links between notes, labels, relations): short text answers, read-only by default | write tools stay hidden unless `TRILIUM_ENABLE_WRITE=true`, and `delete_note` (a soft delete) needs `TRILIUM_ENABLE_DESTRUCTIVE=true` on top; the ETAPI token itself cannot be scoped, so this is enforced in the connector's request layer |
 | gemini | [`gemini/`](gemini/README.md) | its own small Node server over the Gemini API: image generation and editing, files saved to a folder | not read-only (it creates images and costs money): a daily spending limit enforced in the connector, and a pro model that stays off unless `GEMINI_ENABLE_PRO=true` |
 | unifi | [`unifi/`](unifi/README.md) | [`unifi-network-mcp`](https://pypi.org/project/unifi-network-mcp/) from PyPI, pinned to a version, over stdio | a view-only local account on the UniFi controller, with the server's own `UNIFI_POLICY_NETWORK_*` gates as a second line |
+| gpu | [`gpu/`](gpu/README.md) | its own small Node server over the JSON of an [Nvidia Status](https://github.com/edddeduck/nvidia-status) exporter (`status`, `raw`): GPU temps, VRAM, power, throttling, containers per GPU as short text | the server only ever sends `GET /json`; it never calls the exporter's settings or power-limit endpoints |
 
 `docker-lite/` exists to send **less context to the model**: the upstream docker server
 returns raw API objects and whole log dumps and advertises about twenty tools, while
@@ -95,7 +96,7 @@ swapping one for the other in place are in its README.
 `metrics/` is the odd one out on purpose: it doesn't vendor a single pinned upstream
 like `docker`, `files` and `unifi`, it composes two independently-versioned off-the-shelf
 tools. See its README for why that means no `UPSTREAM_REF` and no auto-bump job for it.
-`docker-lite/`, `nametag/`, `trilium/` and `gemini/` are the other exceptions: they are this repo's
+`docker-lite/`, `nametag/`, `trilium/`, `gemini/` and `gpu/` are the other exceptions: they are this repo's
 own code, so there is no upstream to pin or bump either.
 
 ## Exposing a gateway container
@@ -226,9 +227,9 @@ sam gateway potrzebuje, żeby dostać się do opakowywanego serwera.
 
 ### Connectory w tym repo
 
-W repo jest osiem connectorów. Cztery opakowują inny, prawdziwy serwer MCP, a
-`docker-lite`, `nametag`, `trilium` i `gemini` to własne, małe serwery tego repo. Pełne tabele
-parametrów i przykłady docker-compose są w README każdego connectora. Wszystkie osiem
+W repo jest dziewięć connectorów. Cztery opakowują inny, prawdziwy serwer MCP, a
+`docker-lite`, `nametag`, `trilium`, `gemini` i `gpu` to własne, małe serwery tego repo. Pełne tabele
+parametrów i przykłady docker-compose są w README każdego connectora. Wszystkie dziewięć
 korzysta ze wspólnego frontu z uwierzytelnianiem w [`gateway/`](gateway/README.md).
 
 | Connector | Folder | Opakowuje | Tryb tylko-do-odczytu wymuszony przez |
@@ -241,6 +242,7 @@ korzysta ze wspólnego frontu z uwierzytelnianiem w [`gateway/`](gateway/README.
 | trilium | [`trilium/`](trilium/README.md) | własny, mały serwer w Node nad ETAPI [TriliumNext](https://github.com/TriliumNext/Trilium) (drzewo notatek, wyszukiwanie, linki między notatkami, etykiety, relacje): krótkie odpowiedzi tekstem, domyślnie tylko do odczytu | narzędzia zapisu są ukryte, dopóki nie ustawisz `TRILIUM_ENABLE_WRITE=true`, a `delete_note` (miękkie usunięcie) wymaga dodatkowo `TRILIUM_ENABLE_DESTRUCTIVE=true`; sam token ETAPI nie ma zakresów, więc ograniczenie wymusza warstwa żądań w connectorze |
 | gemini | [`gemini/`](gemini/README.md) | własny, mały serwer w Node nad Gemini API: generowanie i edycja obrazów, pliki zapisywane do folderu | to nie jest tryb tylko-do-odczytu (tworzy obrazy i kosztuje): dzienny limit wydatków wymuszany w connectorze, a model pro jest wyłączony, dopóki nie ustawisz `GEMINI_ENABLE_PRO=true` |
 | unifi | [`unifi/`](unifi/README.md) | [`unifi-network-mcp`](https://pypi.org/project/unifi-network-mcp/) z PyPI, przypięty do wersji, po stdio | lokalne konto tylko do podglądu na kontrolerze UniFi, a własne bramki `UNIFI_POLICY_NETWORK_*` serwera jako druga linia |
+| gpu | [`gpu/`](gpu/README.md) | własny, mały serwer w Node nad JSON-em eksportera [Nvidia Status](https://github.com/edddeduck/nvidia-status) (`status`, `raw`): temperatury GPU, VRAM, moc, throttling, kontenery na każdej karcie, krótkim tekstem | serwer wysyła wyłącznie `GET /json`; nigdy nie woła endpointów ustawień ani limitu mocy eksportera |
 
 `docker-lite/` powstał, żeby wysyłać **mniej kontekstu do modelu**: upstreamowy serwer
 docker zwraca surowe obiekty API i całe zrzuty logów oraz ma około dwudziestu narzędzi,
@@ -251,7 +253,7 @@ na drugi w miejscu są w jego README.
 `metrics/` jest wyjątkiem celowo: nie opakowuje jednego przypiętego upstreamu jak
 `docker`, `files` i `unifi`, tylko składa dwa niezależnie wersjonowane, gotowe narzędzia.
 Zobacz jego README, dlaczego oznacza to brak `UPSTREAM_REF` i brak joba auto-bumpującego.
-`docker-lite/`, `nametag/`, `trilium/` i `gemini/` są kolejnymi wyjątkami: to własny kod tego repo,
+`docker-lite/`, `nametag/`, `trilium/`, `gemini/` i `gpu/` są kolejnymi wyjątkami: to własny kod tego repo,
 więc też nie mają upstreamu do przypinania ani bumpowania.
 
 ### Wystawianie kontenera gatewaya
