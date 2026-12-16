@@ -57,6 +57,7 @@ two seconds. The timeout is 20 s.
 |---|---|---|---|
 | `NVIDIA_STATUS_URL` | yes | `http://192.168.1.100:9835` | the exporter as seen from this container. If the connector sits on its own Docker network (as recommended in the root README), use the host IP and the exporter's published port; on the same network, `http://nvidia-status:9835` |
 | `MCP_BEARER_TOKEN_FILE` | yes (or `MCP_BEARER_TOKEN`) | `/run/secrets/mcp_bearer_token` | see the [gateway README](../gateway/README.md#token) |
+| `MCP_PATH_PREFIX` | no | `/gpu` | for a hostname shared by several connectors: tunnel path rule `^/gpu(/.*)?$`, client URL `https://<host>/gpu/mcp` (see the [gateway README](../gateway/README.md)) |
 | `TZ` | no | `Europe/Warsaw` | time zone of the snapshot time in answers |
 
 On the exporter, `ENABLE_JSON` must be on (it is by default). If it is off, the tool says so
@@ -134,6 +135,7 @@ około sekundy lub dwóch. Timeout to 20 s.
 |---|---|---|---|
 | `NVIDIA_STATUS_URL` | tak | `http://192.168.1.100:9835` | eksporter widziany z tego kontenera. Jeśli konektor stoi we własnej sieci Dockera (jak zaleca główne README), podaj IP hosta i opublikowany port eksportera; w tej samej sieci `http://nvidia-status:9835` |
 | `MCP_BEARER_TOKEN_FILE` | tak (albo `MCP_BEARER_TOKEN`) | `/run/secrets/mcp_bearer_token` | zobacz [README bramki](../gateway/README.md#token) |
+| `MCP_PATH_PREFIX` | nie | `/gpu` | gdy kilka konektorów dzieli jedną nazwę hosta: reguła ścieżki w tunelu `^/gpu(/.*)?$`, adres w kliencie `https://<host>/gpu/mcp` (zobacz [README bramki](../gateway/README.md)) |
 | `TZ` | nie | `Europe/Warsaw` | strefa czasowa godziny pomiaru w odpowiedziach |
 
 Na eksporterze musi być włączone `ENABLE_JSON` (domyślnie jest). Jeśli jest wyłączone,

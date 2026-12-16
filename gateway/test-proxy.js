@@ -140,6 +140,35 @@ const ok = (name) => { passed++; console.log('PASS', name); };
   ok('header token still works in path-token mode');
   await stop(p);
 
+  // ---- 3b. path prefix (several connectors on one hostname) ---------------
+  received.length = 0;
+  ({ p } = await startProxy({ MCP_BEARER_TOKEN_FILE: tokenFile, MCP_PATH_PREFIX: '/gpu/' }));
+  r = await request({ method: 'POST', path: '/gpu/mcp?x=1', headers: { Authorization: 'Bearer ' + TOKEN } }, initBody);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(received.at(-1).url, '/mcp?x=1');
+  ok('prefixed path stripped before forwarding, query kept');
+  r = await request({ method: 'POST', path: '/mcp', headers: { Authorization: 'Bearer ' + TOKEN } }, initBody);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(received.at(-1).url, '/mcp');
+  ok('unprefixed path still works (migration without downtime)');
+  r = await request({ method: 'POST', path: '/gpux/mcp', headers: { Authorization: 'Bearer ' + TOKEN } }, initBody);
+  assert.strictEqual(received.at(-1).url, '/gpux/mcp');
+  ok('only a whole segment counts as the prefix');
+  const before = received.length;
+  r = await request({ method: 'POST', path: '/gpu/mcp' }, initBody);
+  assert.strictEqual(r.status, 401); assert.strictEqual(received.length, before);
+  ok('prefixed path without token -> 401');
+  await stop(p);
+  ({ p } = await startProxy({ MCP_BEARER_TOKEN_FILE: tokenFile, MCP_PATH_PREFIX: 'gpu', MCP_ALLOW_PATH_TOKEN: 'true' }));
+  r = await request({ method: 'POST', path: '/gpu/' + TOKEN + '/mcp' }, initBody);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(received.at(-1).url, '/mcp');
+  ok('prefix + path token: both stripped');
+  await stop(p);
+  let bad = await startProxy({ MCP_BEARER_TOKEN_FILE: tokenFile, MCP_PATH_PREFIX: '/../x y' });
+  assert.strictEqual(bad.exited, 2); assert.match(bad.err(), /MCP_PATH_PREFIX/);
+  ok('invalid prefix -> refuses to start');
+
   // ---- 4. token from env, and refusing to start --------------------------
   ({ p } = await startProxy({ MCP_BEARER_TOKEN: TOKEN }));
   r = await request({ method: 'POST', path: '/mcp', headers: { Authorization: 'Bearer ' + TOKEN } }, initBody);
