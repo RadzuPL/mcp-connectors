@@ -61,9 +61,18 @@ here, the fix on the Glances side is `mcp_allowed_hosts=*` — Glances' own docu
 escape hatch, with a logged warning that you need a trusted reverse proxy in front of
 it (which, if you're reading this, you do).
 
-## No tools — resources and prompts only
+## Glances 5: streamable HTTP and tools
 
-Glances' MCP server exposes **resources and prompts, not tools**:
+Glances 5 serves streamable HTTP at `/mcp` next to the legacy SSE at `/mcp/sse`, and adds
+four read-only tools (`get_plugin_field`, `get_plugin_top`, `get_plugin_history`,
+`get_plugin_items_by_value`). Point `GLANCES_MCP_URL` at `/mcp`: `run-proxy.sh` picks the
+transport from the URL (`.../sse` means SSE, anything else streamable HTTP). Over SSE,
+Glances 5.0.0 logs an `AssertionError: Unexpected message` traceback every time a client
+disconnects, which here is once per request; over streamable HTTP it does not.
+
+## Glances 4: no tools, resources and prompts only
+
+Glances 4's MCP server exposes **resources and prompts, not tools**:
 `glances://stats`, `glances://stats/{plugin}`, `glances://limits`, `glances://plugins`;
 prompts `system_health_summary`, `alert_analysis`, `top_processes_report`,
 `storage_health`. Your MCP client can't call anything on this connector mid-conversation
@@ -76,7 +85,7 @@ expected, not a sign anything is broken.
 
 | Variable | Set on | Required | Example | Notes |
 |---|---|---|---|---|
-| `GLANCES_SSE_URL` | `mcp-metrics-connector` | yes | `http://glances-host:61208/mcp/sse` | the wrapped server's SSE endpoint |
+| `GLANCES_MCP_URL` | `mcp-metrics-connector` | yes | `http://glances-host:61208/mcp` | the wrapped server's MCP endpoint; for Glances 4 use `/mcp/sse`. The old name `GLANCES_SSE_URL` still works |
 | `GLANCES_USER` | `mcp-metrics-connector` | yes | `claude` | Basic Auth login for the wrapped server |
 | `GLANCES_PASSWORD` | `mcp-metrics-connector` | yes | — | Basic Auth password |
 | `MCP_BEARER_TOKEN` | `mcp-metrics-connector` | yes | a random 32+ char string | token your MCP client sends as `Authorization: Bearer ...` — unrelated to the Basic Auth credentials above, a separate layer |
@@ -91,7 +100,7 @@ services:
       dockerfile: metrics/Dockerfile.gateway
     # or: image: ghcr.io/<your-github-user>/<your-repo>/metrics:latest
     environment:
-      GLANCES_SSE_URL: http://your-glances-host:61208/mcp/sse
+      GLANCES_MCP_URL: http://your-glances-host:61208/mcp
       GLANCES_USER: claude
       GLANCES_PASSWORD: ${GLANCES_PASSWORD}
       MCP_BEARER_TOKEN: ${MCP_METRICS_BEARER_TOKEN}
@@ -174,9 +183,19 @@ rozwiązaniem po stronie Glances jest `mcp_allowed_hosts=*` — własny, udokume
 wentyl bezpieczeństwa Glances, z logowanym ostrzeżeniem że potrzebujesz przed sobą
 zaufanego reverse proxy (co, jeśli to czytasz, masz).
 
-### Brak narzędzi — tylko zasoby i prompty
+### Glances 5: streamable HTTP i narzędzia
 
-Server MCP Glances wystawia **zasoby (resources) i prompty, nie narzędzia (tools)**:
+Glances 5 wystawia streamable HTTP pod `/mcp` obok starego SSE pod `/mcp/sse` i dodaje
+cztery narzędzia tylko do odczytu (`get_plugin_field`, `get_plugin_top`,
+`get_plugin_history`, `get_plugin_items_by_value`). Ustaw `GLANCES_MCP_URL` na `/mcp`:
+`run-proxy.sh` wybiera transport po adresie (`.../sse` to SSE, wszystko inne to
+streamable HTTP). Po SSE Glances 5.0.0 zapisuje w logu `AssertionError: Unexpected
+message` przy każdym rozłączeniu klienta, czyli tutaj przy każdym zapytaniu; po
+streamable HTTP tego nie robi.
+
+### Glances 4: brak narzędzi, tylko zasoby i prompty
+
+Serwer MCP Glances 4 wystawia **zasoby (resources) i prompty, nie narzędzia (tools)**:
 `glances://stats`, `glances://stats/{plugin}`, `glances://limits`, `glances://plugins`;
 prompty `system_health_summary`, `alert_analysis`, `top_processes_report`,
 `storage_health`. Twój klient MCP nie może nic wywołać na tym connectorze w trakcie
@@ -189,7 +208,7 @@ jest oznaką awarii.
 
 | Zmienna | Ustawiana na | Wymagana | Przykład | Uwagi |
 |---|---|---|---|---|
-| `GLANCES_SSE_URL` | `mcp-metrics-connector` | tak | `http://glances-host:61208/mcp/sse` | endpoint SSE opakowywanego serwera |
+| `GLANCES_MCP_URL` | `mcp-metrics-connector` | tak | `http://glances-host:61208/mcp` | endpoint MCP opakowywanego serwera; dla Glances 4 `/mcp/sse`. Stara nazwa `GLANCES_SSE_URL` nadal działa |
 | `GLANCES_USER` | `mcp-metrics-connector` | tak | `claude` | login Basic Auth do opakowywanego serwera |
 | `GLANCES_PASSWORD` | `mcp-metrics-connector` | tak | — | hasło Basic Auth |
 | `MCP_BEARER_TOKEN` | `mcp-metrics-connector` | tak | losowy string 32+ znaków | token, który twój klient MCP wysyła jako `Authorization: Bearer ...` — niezwiązany z danymi Basic Auth wyżej, osobna warstwa |
@@ -204,7 +223,7 @@ services:
       dockerfile: metrics/Dockerfile.gateway
     # or: image: ghcr.io/<your-github-user>/<your-repo>/metrics:latest
     environment:
-      GLANCES_SSE_URL: http://your-glances-host:61208/mcp/sse
+      GLANCES_MCP_URL: http://your-glances-host:61208/mcp
       GLANCES_USER: claude
       GLANCES_PASSWORD: ${GLANCES_PASSWORD}
       MCP_BEARER_TOKEN: ${MCP_METRICS_BEARER_TOKEN}
