@@ -20,7 +20,7 @@ function gpu(index, over = {}) {
     pcie: { gen_current: 3, gen_max: 4, width_current: 16, width_max: 16, rx_mbps: 12.34, tx_mbps: 3.2 },
     throttle: { sw_power_cap: 0, hw_thermal: 0, sw_thermal: 0, hw_power_brake: 0, sync_boost: 0, idle: 0,
       counters_us: { sw_power_cap: 12500000, hw_thermal: 0 } },
-    info: { serial: 'SERIAL-SECRET-123', vbios: '94.06.2F.00.9A', vendor: 'MSI', architecture: 'Ampere', driver_version: '580.95', cuda_version: '13.0' },
+    info: { serial: 'SERIAL-SECRET-123', vbios: '94.06.2F.00.9A', vendor: 'MSI', architecture: 'Ampere', driver_version: '580.95 [Deprecated; will be removed in CUDA 14.0. Use KMD Version instead]', cuda_version: '13.0 [Deprecated; x]' },
     encode: { sessions: 0, avg_fps: 0, avg_latency_us: 0, util: 0, jpeg_util: 0, ofa_util: 0, fbc_sessions: 0, fbc_fps: 0, fbc_latency_us: 0, sessions_detail: [] },
     decode: { util: 0 },
     ...over,
@@ -32,12 +32,16 @@ const SNAP = {
   gpus: [
     gpu(0),
     gpu(1, {
+      temp: { core: 36, junction: 46, vram: 0, target: 83, slowdown: 95, shutdown: 98, max_op: 93 },
       throttle: { sw_power_cap: 1, hw_thermal: 0, sw_thermal: 1, hw_power_brake: 0, sync_boost: 0, idle: 0, counters_us: {} },
       encode: { sessions: 1, avg_fps: 30, sessions_detail: [{ pid: 9, codec: 'H264', width: 1920, height: 1080, fps: 30, latency_us: 900, container: 'plex' }], fbc_sessions: 0 },
     }),
   ],
   processes: [
     { gpu: 0, pid: 101, name: '/usr/bin/ollama', used_mb: 7980, sm: 33, enc: 0, dec: 0, container: 'ollama', container_id: 'abc' },
+    { gpu: 0, pid: 111, name: 'ffmpeg', used_mb: 126, sm: 0, enc: 0, dec: 1, container: 'frigate', container_id: 'f' },
+    { gpu: 0, pid: 112, name: 'ffmpeg', used_mb: 130, sm: null, enc: null, dec: null, container: 'frigate', container_id: 'f' },
+    { gpu: 0, pid: 113, name: 'ffmpeg', used_mb: 129, sm: 2, enc: 0, dec: 3, container: 'frigate', container_id: 'f' },
     { gpu: 1, pid: 202, name: 'python3', used_mb: 2100, sm: null, enc: null, dec: null, container: null, container_id: null },
   ],
 };
@@ -107,6 +111,8 @@ fake.listen(0, '127.0.0.1', async () => {
     assert.ok(r.text.includes('throttle: sw_power_cap, sw_thermal'), r.text);
     assert.ok(r.text.includes('nvenc 1 sessions, 30 fps avg: H264 1920x1080@30 plex'), r.text);
     assert.ok(!r.text.includes('clocks gr'), 'no detail by default');
+    assert.ok(r.text.includes('frigate x3 385 MB sm 2% dec 4% (ffmpeg)'), 'identical workers grouped: ' + r.text);
+    assert.ok(r.text.includes('junction 46, vram ?'), 'vram 0 shown as unknown: ' + r.text);
     assert.ok(!r.text.includes('SERIAL-SECRET'), 'serial never in status');
     assert.ok(r.text.length < 1200, `status stays small (${r.text.length})`);
 
@@ -125,7 +131,7 @@ fake.listen(0, '127.0.0.1', async () => {
     r = await call(6, 'raw', { gpu: 1, section: 'power_w' });
     assert.deepStrictEqual(JSON.parse(r.text), SNAP.gpus[1].power_w);
     r = await call(7, 'raw', { gpu: 0, section: 'processes' });
-    assert.strictEqual(JSON.parse(r.text).length, 1);
+    assert.strictEqual(JSON.parse(r.text).length, 4);
     r = await call(8, 'raw', { gpu: 0 });
     assert.strictEqual(JSON.parse(r.text).processes[0].container, 'ollama');
     r = await call(9, 'raw', { gpu: 0, section: 'nope' });

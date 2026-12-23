@@ -103,6 +103,36 @@ function n(v, digits = 0) {
   return digits ? String(Math.round(x * 10 ** digits) / 10 ** digits) : String(Math.round(x));
 }
 
+// The BAR0 reader reports 0 when it cannot read a sensor (GDDR6 VRAM on many cards).
+function temp(v) {
+  return v === null || v === undefined || Number(v) <= 0 ? null : v;
+}
+
+// Collapse identical users of one GPU (e.g. six ffmpeg workers of one container) into one entry.
+function groupProcs(procs) {
+  const groups = new Map();
+  for (const p of procs) {
+    const proc = p.name ? String(p.name).split('/').pop() : '';
+    const key = `${p.container || ''}\u0000${proc}`;
+    let g = groups.get(key);
+    if (!g) {
+      g = { container: p.container, name: p.name, pid: p.pid, used_mb: 0, sm: null, enc: null, dec: null, count: 0 };
+      groups.set(key, g);
+    }
+    g.count += 1;
+    g.used_mb += Number(p.used_mb) || 0;
+    for (const k of ['sm', 'enc', 'dec']) {
+      if (p[k] !== null && p[k] !== undefined) g[k] = (g[k] || 0) + Number(p[k]);
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.used_mb - a.used_mb);
+}
+
+// Newer nvidia-smi appends notes such as "[Deprecated; will be removed ...]" to version fields.
+function ver(v) {
+  return String(v).replace(/\s*\[.*$/, '').trim();
+}
+
 function stamp(ms) {
   if (!ms) return '?';
   // sv-SE gives "YYYY-MM-DD HH:MM:SS" in the container's TZ
@@ -119,7 +149,7 @@ function activeThrottles(t) {
 
 function procLabel(p) {
   const who = p.container ? `${p.container}` : p.name ? String(p.name).split('/').pop() : `pid ${p.pid}`;
-  const bits = [`${who}`, `${n(p.used_mb)} MB`];
+  const bits = [p.count > 1 ? `${who} x${p.count}` : `${who}`, `${n(p.used_mb)} MB`];
   if (p.sm !== null && p.sm !== undefined) bits.push(`sm ${n(p.sm)}%`);
   if (Number(p.enc) > 0) bits.push(`enc ${n(p.enc)}%`);
   if (Number(p.dec) > 0) bits.push(`dec ${n(p.dec)}%`);
@@ -139,7 +169,7 @@ function gpuBlock(g, procs, detail) {
   const lines = [];
   lines.push(`GPU${g.index} ${oneLine(g.name, 60)} | ${g.pstate || '?'}`);
   lines.push(
-    `  temp core ${n(t.core)}°C, junction ${n(t.junction)}, vram ${n(t.vram)}` +
+    `  temp core ${n(t.core)}°C, junction ${n(temp(t.junction))}, vram ${n(temp(t.vram))}` +
       (t.slowdown != null ? ` (slowdown ${n(t.slowdown)}, shutdown ${n(t.shutdown)})` : '') +
       ` | fan ${n(g.fan_pct)}%`
   );
@@ -172,12 +202,13 @@ function gpuBlock(g, procs, detail) {
       .map(([k, v]) => `${k} ${n(Number(v) / 1e6, 1)}s`);
     if (ctrs.length) lines.push(`  throttle time since driver load: ${ctrs.join(', ')}`);
     const info = g.info || {};
-    const idBits = [info.vendor, info.architecture, info.vbios && `vbios ${info.vbios}`, info.driver_version && `driver ${info.driver_version}`, info.cuda_version && `cuda ${info.cuda_version}`].filter(Boolean);
+    const idBits = [info.vendor, info.architecture, info.vbios && `vbios ${info.vbios}`, info.driver_version && `driver ${ver(info.driver_version)}`, info.cuda_version && `cuda ${ver(info.cuda_version)}`].filter(Boolean);
     if (idBits.length) lines.push(`  ${idBits.join(', ')}`);
   }
   if (procs.length) {
-    const shown = procs.slice(0, 12).map(procLabel);
-    lines.push(`  processes: ${shown.join('; ')}${procs.length > 12 ? `; +${procs.length - 12} more` : ''}`);
+    const grouped = groupProcs(procs);
+    const shown = grouped.slice(0, 12).map(procLabel);
+    lines.push(`  processes: ${shown.join('; ')}${grouped.length > 12 ? `; +${grouped.length - 12} more` : ''}`);
   } else {
     lines.push('  processes: none');
   }
