@@ -20,7 +20,7 @@ function gpu(index, over = {}) {
     pcie: { gen_current: 3, gen_max: 4, width_current: 16, width_max: 16, rx_mbps: 12.34, tx_mbps: 3.2 },
     throttle: { sw_power_cap: 0, hw_thermal: 0, sw_thermal: 0, hw_power_brake: 0, sync_boost: 0, idle: 0,
       counters_us: { sw_power_cap: 12500000, hw_thermal: 0 } },
-    info: { serial: 'SERIAL-SECRET-123', vbios: '94.06.2F.00.9A', vendor: 'MSI', architecture: 'Ampere', driver_version: '580.95', cuda_version: '13.0' },
+    info: { serial: 'SERIAL-SECRET-123', vbios: '94.06.2F.00.9A', vendor: 'MSI', architecture: 'Ampere', driver_version: '580.95 [Deprecated; will be removed in CUDA 14.0. Use KMD Version instead]', cuda_version: '13.0 [Deprecated; x]' },
     encode: { sessions: 0, avg_fps: 0, avg_latency_us: 0, util: 0, jpeg_util: 0, ofa_util: 0, fbc_sessions: 0, fbc_fps: 0, fbc_latency_us: 0, sessions_detail: [] },
     decode: { util: 0 },
     ...over,

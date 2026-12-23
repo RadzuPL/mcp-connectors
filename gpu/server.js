@@ -128,6 +128,11 @@ function groupProcs(procs) {
   return [...groups.values()].sort((a, b) => b.used_mb - a.used_mb);
 }
 
+// Newer nvidia-smi appends notes such as "[Deprecated; will be removed ...]" to version fields.
+function ver(v) {
+  return String(v).replace(/\s*\[.*$/, '').trim();
+}
+
 function stamp(ms) {
   if (!ms) return '?';
   // sv-SE gives "YYYY-MM-DD HH:MM:SS" in the container's TZ
@@ -197,7 +202,7 @@ function gpuBlock(g, procs, detail) {
       .map(([k, v]) => `${k} ${n(Number(v) / 1e6, 1)}s`);
     if (ctrs.length) lines.push(`  throttle time since driver load: ${ctrs.join(', ')}`);
     const info = g.info || {};
-    const idBits = [info.vendor, info.architecture, info.vbios && `vbios ${info.vbios}`, info.driver_version && `driver ${info.driver_version}`, info.cuda_version && `cuda ${info.cuda_version}`].filter(Boolean);
+    const idBits = [info.vendor, info.architecture, info.vbios && `vbios ${info.vbios}`, info.driver_version && `driver ${ver(info.driver_version)}`, info.cuda_version && `cuda ${ver(info.cuda_version)}`].filter(Boolean);
     if (idBits.length) lines.push(`  ${idBits.join(', ')}`);
   }
   if (procs.length) {
